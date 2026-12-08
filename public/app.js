@@ -254,6 +254,7 @@ function smallRowHTML(t, isOwner) {
 function stopPlayback() {
   audio.pause();
   if (videoEl) { videoEl.pause(); videoEl.remove(); videoEl = null; }
+  const dock = $('#videoDock'); if (dock) { dock.innerHTML = ''; dock.classList.add('hidden'); }
   state.playingId = null; state.queue = []; state.queueIdx = -1;
   $('#playerBar').classList.add('hidden');
   if (state.me) renderAppTracks();
@@ -272,11 +273,13 @@ function playTrack(track, queue) {
   state.queueIdx = state.queue.findIndex((t) => t.id === track.id);
   const src = `/media/${track.id}`;
   if (track.mediaType === 'video') {
-    const card = document.querySelector(`[data-id="${track.id}"] [data-media-slot]`);
+    let card = document.querySelector(`[data-id="${track.id}"] [data-media-slot]`);
+    if (card && card.getClientRects().length === 0) card = null; // 非表示の画面にある場合はドックで再生
     videoEl = document.createElement('video');
     videoEl.src = src; videoEl.controls = true; videoEl.playsInline = true;
     videoEl.poster = track.hasCover ? `/covers/${track.id}` : '';
     if (card) { card.innerHTML = ''; const wrap = document.createElement('div'); wrap.className = 'video-frame'; wrap.appendChild(videoEl); card.appendChild(wrap); }
+    else { const dock = $('#videoDock'); dock.innerHTML = ''; dock.appendChild(videoEl); dock.classList.remove('hidden'); }
     videoEl.addEventListener('ended', playNext);
     videoEl.play().catch(() => {});
   } else {
@@ -291,6 +294,7 @@ function playTrack(track, queue) {
 function stopPlaybackSoft() {
   audio.pause(); audio.removeAttribute('src');
   if (videoEl) { const slot = videoEl.closest('[data-media-slot]'); videoEl.pause(); videoEl.remove(); videoEl = null; if (slot) slot.innerHTML = ''; }
+  const dock = $('#videoDock'); if (dock) { dock.innerHTML = ''; dock.classList.add('hidden'); }
 }
 function playNext() {
   if (state.queueIdx >= 0 && state.queueIdx < state.queue.length - 1) {
