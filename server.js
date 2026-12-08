@@ -429,9 +429,9 @@ async function handleApi(req, res, url) {
     return serveFileWithRange(req, res, path.join(UPLOAD_DIR, track.cover_name), track.cover_mime);
   }
 
-  /* --- upload: 管理者(オーナー)のみ --- */
+  /* --- upload: YOKOSQUAD(オーナー)のみ --- */
   if (p === '/api/upload' && req.method === 'POST') {
-    if (!user || user.role !== 'owner') return sendJSON(res, 403, { error: '曲・動画をアップロードできるのは管理者（オーナー）だけです' });
+    if (!user || user.role !== 'owner') return sendJSON(res, 403, { error: '曲・動画をアップロードできるのはYOKOSQUAD（オーナー）だけです' });
     const saved = {};
     const result = await parseMultipart(req, {
       onFile(name, filename, contentType) {
@@ -467,10 +467,10 @@ async function handleApi(req, res, url) {
     return sendJSON(res, 200, { ok: true, id: Number(info.lastInsertRowid) });
   }
 
-  /* --- track edit/delete: 管理者のみ --- */
+  /* --- track edit/delete: YOKOSQUADのみ --- */
   const tm = /^\/api\/tracks\/(\d+)$/.exec(p);
   if (tm && (req.method === 'PATCH' || req.method === 'DELETE')) {
-    if (!user || user.role !== 'owner') return sendJSON(res, 403, { error: '編集できるのは管理者だけです' });
+    if (!user || user.role !== 'owner') return sendJSON(res, 403, { error: '編集できるのはYOKOSQUADだけです' });
     const track = db.prepare('SELECT * FROM tracks WHERE id = ?').get(Number(tm[1]));
     if (!track) return sendJSON(res, 404, { error: 'not found' });
     if (req.method === 'DELETE') {
@@ -536,7 +536,7 @@ async function handleApi(req, res, url) {
 
   /* --- admin --- */
   if (p.startsWith('/api/admin/')) {
-    if (!user || user.role !== 'owner') return sendJSON(res, 403, { error: '管理者だけです' });
+    if (!user || user.role !== 'owner') return sendJSON(res, 403, { error: 'YOKOSQUADだけです' });
     if (p === '/api/admin/payments' && req.method === 'GET') {
       const rows = db.prepare(
         `SELECT pay.*, u.name AS user_name, u.email AS user_email FROM payments pay
