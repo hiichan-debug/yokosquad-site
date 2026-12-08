@@ -74,6 +74,12 @@ db.exec(`
     body TEXT NOT NULL,
     created_at INTEGER NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS plays (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    track_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    played_at INTEGER NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS payments (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
@@ -414,6 +420,15 @@ async function handleApi(req, res, url) {
     return sendJSON(res, 200, { ok: true, liked: !exists });
   }
 
+  /* --- play count: 再生開始を記録（有効会員のみ） --- */
+  const pm = /^\/api\/tracks\/(\d+)\/play$/.exec(p);
+  if (pm && req.method === 'POST') {
+    if (!isActiveMember(user)) return sendJSON(res, 403, { error: 'フル再生は会員限定です' });
+    db.prepare('INSERT INTO plays (track_id, user_id, played_at) VALUES (?,?,?)')
+      .run(Number(pm[1]), user.id, Date.now());
+    return sendJSON(res, 200, { ok: true });
+  }
+
   /* --- media: 有効会員のみ / Range対応 --- */
   const mm = /^\/media\/(\d+)$/.exec(p);
   if (mm && req.method === 'GET') {
@@ -553,6 +568,29 @@ async function handleApi(req, res, url) {
       db.prepare('UPDATE users SET paid_until = ? WHERE id = ?').run(until, member.id);
       db.prepare("UPDATE payments SET status = 'paid', confirmed_at = ? WHERE id = ?").run(Date.now(), pay.id);
       return sendJSON(res, 200, { ok: true, paidUntil: until });
+    }
+    if (p === '/api/admin/stats' && req.method === 'GET') {
+      const DAY = 24 * 60 * 60 * 1000;
+      const jstKey = (ts) => new Date(ts + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const todayKey = jstKey(Date.now());
+      const todayStartUtc = Date.parse(todayKey + 'T00:00:00Z') - 9 * 60 * 60 * 1000;
+      const dayKeys = [];
+      for (let i = 13; i >= 0; i--) dayKeys.push(jstKey(todayStartUtc - i * DAY));
+      const tracks = db.prepare('SELECT id, title, media_type FROM tracks ORDER BY created_at DESC').all();
+      const totals = db.prepare('SELECT track_id, COUNT(*) AS c FROM plays GROUP BY track_id').all();
+      const totalMap = new Map(totals.map((r) => [r.track_id, r.c]));
+      const recent = db.prepare('SELECT track_id, played_at FROM plays WHERE played_at >= ?').all(todayStartUtc - 13 * DAY);
+      const dayMap = new Map();
+      for (const r of recent) {
+        const k = r.track_id + '|' + jstKey(r.played_at);
+        dayMap.set(k, (dayMap.get(k) || 0) + 1);
+      }
+      const stats = tracks.map((t) => ({
+        trackId: t.id, title: t.title, mediaType: t.media_type,
+        total: totalMap.get(t.id) || 0,
+        days: dayKeys.map((d) => dayMap.get(t.id + '|' + d) || 0),
+      }));
+      return sendJSON(res, 200, { days: dayKeys, stats });
     }
     if (p === '/api/admin/members' && req.method === 'GET') {
       const rows = db.prepare("SELECT id, name, email, role, status, paid_until, created_at FROM users ORDER BY created_at ASC").all();
