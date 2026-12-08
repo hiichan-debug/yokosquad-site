@@ -81,6 +81,8 @@ body {
 .band-text p { margin: 6px 0 0; font-size: 14px; }
 
 /* ---------- sections / cards ---------- */
+.search-top { margin: 14px 0 4px; }
+.search-top input { width: 100%; min-height: 50px; font-size: 16px; padding: 12px 14px; border: 2px solid var(--accent); background: var(--surface2); }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 0 10px; }
 .section-head h2 { margin: 0; font-size: 20px; font-weight: 900; }
 .section-head .accent { color: var(--accent); }
