@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YOKOSQUAD / MEMBERS ONLY</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ 未ログイン：公開面 ============ -->
+  <div id="publicView">
+    <section class="hero-card">
+      <img src="/squad.jpg" alt="YOKOSQUAD" class="hero-img">
+      <span class="chip chip-black chip-tl">EST. YOKOSUKA — 046</span>
+      <span class="chip chip-purple chip-tr">SQUAD ONLY</span>
+      <div class="hero-shade"></div>
+      <h1 class="hero-title"><span class="outline-purple">YOKOSQUAD</span><br>MEMBERS ONLY</h1>
+    </section>
+    <p class="hero-desc">横須賀発のクルー、YOKOSQUAD。ここで聴けるのは、管理者が届ける彼らのオリジナル曲と動画だけ。フル再生は会員限定。</p>
+
+    <div class="ticker"><div class="ticker-track" data-ticker></div></div>
+
+    <section class="fee-block">
+      <div class="fee-top">
+        <div class="fee-price">¥500 <span>/ MONTH（税込）</span></div>
+        <p class="fee-note">入会時に初月分¥500の「確認待ち」が作られます。オーナーが案内する方法で支払って申告し、オーナーが入金を確認すると、その日から1か月間有効になります。カード情報はこのサイトでは扱いません。</p>
+      </div>
+      <div class="fee-points">
+        <div class="fee-point"><span class="check">✓</span>YOKOSQUADの限定曲が聴き放題</div>
+        <div class="fee-point"><span class="check">✓</span>管理者の新曲をいち早く聴ける</div>
+        <div class="fee-point"><span class="check">✓</span>いいね・コメントができる</div>
+      </div>
+    </section>
+
+    <section class="squad-band">
+      <img src="/squad.jpg" alt="THE SQUAD" class="band-img">
+      <span class="chip chip-purple chip-tl">THE SQUAD</span>
+      <div class="band-shade"></div>
+      <div class="band-text">
+        <div class="band-title outline-white">MADE IN YOKO</div>
+        <p>YOKOSQUADの限定曲が聴き放題</p>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2>公開中の曲 <span class="accent anton">ON AIR</span></h2>
+        <span class="count-chip" id="publicCount">0曲</span>
+      </div>
+      <input id="publicSearch" type="search" placeholder="曲を検索">
+      <div id="publicTracks" class="public-grid"></div>
+    </section>
+
+    <section class="panel auth-panel">
+      <div class="auth-tabs">
+        <button id="tabLogin" class="auth-tab active">ログイン</button>
+        <button id="tabRegister" class="auth-tab">入会する</button>
+      </div>
+      <form id="loginForm">
+        <label>メール<input type="email" name="email" required></label>
+        <label>パスワード<input type="password" name="password" required></label>
+        <button type="submit" class="btn-primary">ログインする</button>
+      </form>
+      <form id="registerForm" class="hidden">
+        <label>名前<input name="name" required></label>
+        <label>メール<input type="email" name="email" required></label>
+        <label>パスワード<input type="password" name="password" required></label>
+        <label>招待コード（任意）<input name="inviteCode"></label>
+        <label class="check"><input type="checkbox" name="agreeToFee"> 会員費 月額¥500 に同意します</label>
+        <button type="submit" class="btn-primary">入会する</button>
+        <p class="note">最初に登録した人がオーナー（管理者）になります。</p>
+      </form>
+    </section>
+
+    <section class="poster-band">ONLY IN SQUAD WE TRUST</section>
+  </div>
+
+  <!-- ============ ログイン後 ============ -->
+  <div id="appView" class="hidden">
+    <header class="app-header">
+      <div class="header-left">
+        <span class="logo-block">SQUAD</span>
+        <span class="mono-label">046 — MEMBERS ONLY</span>
+      </div>
+      <div class="header-right">
+        <span id="meName"></span>
+        <span id="meChip" class="status-chip"></span>
+        <button id="logoutBtn" class="btn-ghost">ログアウト</button>
+      </div>
+    </header>
+
+    <div class="ticker"><div class="ticker-track" data-ticker></div></div>
+
+    <section class="app-banner">
+      <img src="/squad.jpg" alt="YOKOSQUAD" class="banner-img">
+      <span class="chip chip-purple chip-tr">MADE IN YOKO</span>
+      <div class="banner-title outline-white">YOKOSQUAD — 046</div>
+    </section>
+
+    <div id="unpaidBanner" class="unpaid-banner hidden">会員費の入金確認が取れていません。フル再生・いいね・コメントは入金確認後に使えます。「会員費」タブから申告してください。</div>
+
+    <nav class="tabs">
+      <button data-view="tracks" class="tab-btn active">曲・動画</button>
+      <button data-view="playlists" class="tab-btn">マイリスト</button>
+      <button data-view="fee" class="tab-btn">会員費</button>
+      <button data-view="admin" class="tab-btn owner-only hidden">管理</button>
+    </nav>
+
+    <section id="view-tracks" class="view">
+      <div id="heroTrack"></div>
+      <form id="uploadForm" class="panel owner-only hidden" enctype="multipart/form-data">
+        <h3 class="anton">UPLOAD — 管理者のみ</h3>
+        <label>タイトル<input name="title" required></label>
+        <label>ジャンル<input name="genre"></label>
+        <label>紹介文<input name="note"></label>
+        <label>音声 / 動画ファイル<input type="file" name="media" required accept="audio/*,video/*,.m4a"></label>
+        <label>ジャケ写（任意・10MBまで / 動く画像OK）<input type="file" name="cover" accept="image/*"></label>
+        <label class="check"><input type="checkbox" name="published" checked> 公開する</label>
+        <button type="submit" class="btn-primary">投稿する</button>
+      </form>
+      <div class="section-head">
+        <h2>曲・動画</h2>
+        <input id="appSearch" type="search" placeholder="曲を検索">
+      </div>
+      <div id="trackList" class="stack"></div>
+    </section>
+
+    <section id="view-playlists" class="view hidden">
+      <form id="playlistForm" class="panel row-form">
+        <input id="playlistName" placeholder="新しいリスト名" required>
+        <button type="submit" class="btn-primary small">作成</button>
+      </form>
+      <div id="playlistList" class="stack"></div>
+    </section>
+
+    <section id="view-fee" class="view hidden">
+      <section class="fee-block">
+        <div class="fee-top">
+          <div class="fee-price">¥500 <span>/ MONTH（税込）</span></div>
+          <p class="fee-note">カード情報はこのサイトでは扱いません。オーナーが案内する方法で支払い、申告してください。オーナーが入金を確認すると、その日から1か月間「支払い済み（有効）」になります。</p>
+        </div>
+        <p id="feeStatus" class="fee-status"></p>
+        <button id="reportPayBtn" class="btn-primary">支払いを申告する</button>
+        <h3 class="anton">PAYMENT HISTORY</h3>
+        <div id="paymentHistory"></div>
+      </section>
+    </section>
+
+    <section id="view-admin" class="view hidden">
+      <div class="panel"><h3 class="anton">入金申告</h3><div id="adminPayments"></div></div>
+      <div class="panel"><h3 class="anton">会員</h3><div id="adminMembers"></div></div>
+      <div class="panel"><h3 class="anton">招待コード</h3>
+        <button id="createInviteBtn" class="btn-primary small">招待コードを発行</button>
+        <div id="adminInvites"></div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="footer">YOKOSQUAD — ONLY IN SQUAD WE TRUST</footer>
+</div>
+
+<div id="msg" class="msg hidden"></div>
+
+<!-- 固定プレイヤーバー -->
+<div id="playerBar" class="player-bar hidden">
+  <button id="playerToggle" class="player-toggle">❚❚</button>
+  <div class="player-meta">
+    <div id="playerTitle" class="player-title"></div>
+    <div class="player-author">YOKOSQUAD ・ 再生中</div>
+  </div>
+  <button id="playerClose" class="btn-ghost">閉じる</button>
+</div>
+<div id="mediaHolder" class="hidden"></div>
+
+<!-- 編集モーダル -->
+<div id="editModal" class="modal hidden">
+  <form id="editForm" class="panel" enctype="multipart/form-data">
+    <h3 class="anton">EDIT</h3>
+    <input type="hidden" name="id">
+    <label>タイトル<input name="title"></label>
+    <label>ジャンル<input name="genre"></label>
+    <label>紹介文<input name="note"></label>
+    <label>ジャケ写を差し替え<input type="file" name="cover" accept="image/*"></label>
+    <label class="check"><input type="checkbox" name="removeCover"> ジャケ写を削除</label>
+    <label class="check"><input type="checkbox" name="published"> 公開する</label>
+    <div class="row">
+      <button type="submit" class="btn-primary small">保存</button>
+      <button type="button" id="editCancel" class="btn-ghost">キャンセル</button>
+    </div>
+  </form>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
