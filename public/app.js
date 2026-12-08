@@ -354,6 +354,11 @@ async function loadPlaylists() {
           <button class="btn-ghost danger" data-pl-delete="${pl.id}">削除</button>
         </span>
       </div>
+      <div class="hidden small-row" data-rename-box>
+        <input type="text" data-rename-input value="${escapeHtml(pl.name)}" placeholder="新しい名前">
+        <button class="btn-primary small" data-rename-save="${pl.id}">保存</button>
+        <button class="btn-ghost" data-rename-cancel>やめる</button>
+      </div>
       ${pl.tracks.map((t, i) => `
         <div class="list-row"><span>${i + 1}. ${escapeHtml(t.title)}</span>
         <span class="row">
@@ -373,15 +378,24 @@ async function togglePicker(btn) {
   if (!box.classList.contains('hidden')) { box.classList.add('hidden'); return; }
   const { playlists } = await api('/api/playlists');
   state.playlists = playlists;
-  box.innerHTML = `<div class="small-row">${playlists.map((pl) => `<button class="btn-ghost" data-add-to="${pl.id}">${escapeHtml(pl.name)}に追加</button>`).join('')}<button class="btn-ghost" data-add-new>＋新規リスト</button></div>`;
+  box.innerHTML = `<div class="small-row">${playlists.map((pl) => `<button class="btn-ghost" data-add-to="${pl.id}">${escapeHtml(pl.name)}に追加</button>`).join('')}<button class="btn-ghost" data-add-new>＋新規リスト</button></div>
+  <div class="hidden small-row" data-new-box>
+    <input type="text" data-new-input placeholder="新しいリスト名">
+    <button class="btn-primary small" data-new-create>作成して追加</button>
+  </div>`;
   box.classList.remove('hidden');
   $$('[data-add-to]', box).forEach((b) => b.addEventListener('click', async () => {
     try { await api(`/api/playlists/${b.dataset.addTo}/items`, { method: 'POST', body: JSON.stringify({ trackId: Number(card.dataset.id) }) }); msg('リストに追加しました'); box.classList.add('hidden'); }
     catch (err) { msg(err.message); }
   }));
-  $('[data-add-new]', box).addEventListener('click', async () => {
-    const name = prompt('新しいリスト名');
-    if (!name) return;
+  $('[data-add-new]', box).addEventListener('click', () => {
+    const nb = $('[data-new-box]', box);
+    nb.classList.remove('hidden');
+    $('[data-new-input]', box).focus();
+  });
+  $('[data-new-create]', box).addEventListener('click', async () => {
+    const name = $('[data-new-input]', box).value.trim();
+    if (!name) { msg('リスト名を入力してください'); return; }
     try {
       const r = await api('/api/playlists', { method: 'POST', body: JSON.stringify({ name }) });
       await api(`/api/playlists/${r.id}/items`, { method: 'POST', body: JSON.stringify({ trackId: Number(card.dataset.id) }) });
@@ -391,9 +405,35 @@ async function togglePicker(btn) {
 }
 document.addEventListener('click', async (e) => {
   const ren = e.target.closest('[data-pl-rename]');
-  if (ren) { const name = prompt('新しい名前'); if (name) { await api(`/api/playlists/${ren.dataset.plRename}`, { method: 'PATCH', body: JSON.stringify({ name }) }); loadPlaylists(); } return; }
+  if (ren) {
+    const block = ren.closest('[data-pl]');
+    const box = block && block.querySelector('[data-rename-box]');
+    if (box) { box.classList.toggle('hidden'); const inp = box.querySelector('[data-rename-input]'); if (inp && !box.classList.contains('hidden')) inp.focus(); }
+    return;
+  }
+  const rsave = e.target.closest('[data-rename-save]');
+  if (rsave) {
+    const block = rsave.closest('[data-pl]');
+    const inp = block && block.querySelector('[data-rename-input]');
+    const name = inp ? inp.value.trim() : '';
+    if (!name) { msg('名前を入力してください'); return; }
+    try { await api(`/api/playlists/${rsave.dataset.renameSave}`, { method: 'PATCH', body: JSON.stringify({ name }) }); msg('名前を変更しました'); loadPlaylists(); }
+    catch (err) { msg(err.message); }
+    return;
+  }
+  const rcancel = e.target.closest('[data-rename-cancel]');
+  if (rcancel) { const box = rcancel.closest('[data-rename-box]'); if (box) box.classList.add('hidden'); return; }
   const del = e.target.closest('[data-pl-delete]');
-  if (del) { if (confirm('リストを削除しますか？')) { await api(`/api/playlists/${del.dataset.plDelete}`, { method: 'DELETE' }); loadPlaylists(); } return; }
+  if (del) {
+    if (!del.dataset.armed) {
+      del.dataset.armed = '1'; del.textContent = '本当に削除？';
+      setTimeout(() => { delete del.dataset.armed; del.textContent = '削除'; }, 2600);
+      return;
+    }
+    try { await api(`/api/playlists/${del.dataset.plDelete}`, { method: 'DELETE' }); msg('リストを削除しました'); loadPlaylists(); }
+    catch (err) { msg(err.message); }
+    return;
+  }
   const rem = e.target.closest('[data-pl-remove]');
   if (rem) { await api(`/api/playlists/${rem.dataset.plRemove}/items`, { method: 'DELETE', body: JSON.stringify({ trackId: Number(rem.dataset.track) }) }); loadPlaylists(); return; }
   const play = e.target.closest('[data-pl-play]');
