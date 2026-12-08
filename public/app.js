@@ -461,6 +461,17 @@ $('#reportPayBtn').addEventListener('click', async () => {
   try { await api('/api/my/payments/report', { method: 'POST' }); msg('申告しました。オーナーの確認をお待ちください'); loadFee(); }
   catch (err) { msg(err.message); }
 });
+$('#passwordForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  try {
+    await api('/api/me/password', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword: fd.get('currentPassword'), newPassword: fd.get('newPassword') }),
+    });
+    msg('パスワードを変更しました'); e.target.reset();
+  } catch (err) { msg(err.message); }
+});
 
 /* ---------------- admin ---------------- */
 function renderStats(stats) {

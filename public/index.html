@@ -148,6 +148,14 @@
         <h3 class="anton">PAYMENT HISTORY</h3>
         <div id="paymentHistory"></div>
       </section>
+      <section class="panel">
+        <h3 class="anton">パスワード変更</h3>
+        <form id="passwordForm">
+          <label>今のパスワード<input type="password" name="currentPassword" required autocomplete="current-password"></label>
+          <label>新しいパスワード（8文字以上）<input type="password" name="newPassword" required minlength="8" autocomplete="new-password"></label>
+          <button type="submit" class="btn-primary small">変更する</button>
+        </form>
+      </section>
     </section>
 
     <section id="view-admin" class="view hidden">
