@@ -266,6 +266,7 @@ function playTrack(track, queue) {
     syncPlayUI(); return;
   }
   stopPlaybackSoft();
+  api(`/api/tracks/${track.id}/play`, { method: 'POST' }).catch(() => {});
   state.playingId = track.id;
   state.queue = queue && queue.length ? queue : [track];
   state.queueIdx = state.queue.findIndex((t) => t.id === track.id);
@@ -463,7 +464,18 @@ $('#reportPayBtn').addEventListener('click', async () => {
 
 /* ---------------- admin ---------------- */
 async function loadAdmin() {
-  const [pay, mem, inv] = await Promise.all([api('/api/admin/payments'), api('/api/admin/members'), api('/api/admin/invites')]);
+  const [pay, mem, inv, stats] = await Promise.all([api('/api/admin/payments'), api('/api/admin/members'), api('/api/admin/invites'), api('/api/admin/stats')]);
+  $('#adminStats').innerHTML = stats.stats.map((s) => {
+    const max = Math.max(1, ...s.days);
+    const bars = s.days.map((c, i) => `<div class="stat-bar" style="height:${Math.max(8, Math.round(c / max * 100))}%" title="${stats.days[i]}: ${c}回"></div>`).join('');
+    const labels = s.days.map((d, i) => `<span>${Number(d.slice(8)) === 1 || i % 7 === 0 || i === 13 ? `${Number(d.slice(5, 7))}/${Number(d.slice(8))}` : ''}</span>`).join('');
+    return `<div class="stat-item">
+      <div class="stat-head"><span>${s.mediaType === 'video' ? '🎬 ' : '♪ '}${escapeHtml(s.title)}</span><span class="stat-total">${s.total}回</span></div>
+      <div class="stat-bars">${bars}</div>
+      <div class="stat-labels">${labels}</div>
+      <div class="stat-days">${s.days.map((c, i) => `${Number(stats.days[i].slice(5, 7))}/${Number(stats.days[i].slice(8))}: ${c}回`).join(' ・ ')}</div>
+    </div>`;
+  }).join('') || '<p class="note">曲・動画がありません</p>';
   $('#adminPayments').innerHTML = pay.payments.map((p) => `
     <div class="list-row"><span>${escapeHtml(p.user_name)} / ${escapeHtml(p.label)} ¥${p.amount} — ${p.status === 'paid' ? '確認済み' : p.status === 'reported' ? '申告あり' : '確認待ち'}</span>
     ${p.status !== 'paid' ? `<button class="btn-primary small" data-confirm="${p.id}">入金確認（1か月有効化）</button>` : ''}</div>`).join('') || '<p class="note">申告なし</p>';
