@@ -195,6 +195,8 @@ form .btn-primary.small { width: auto; }
 .msg { position: fixed; left: 50%; transform: translateX(-50%); bottom: 110px; z-index: 70; background: var(--surface2); border: 2px solid var(--accent); color: var(--text); padding: 10px 16px; font-size: 13px; border-radius: var(--radius); max-width: 92vw; text-align: center; }
 
 /* play stats (owner only) */
+.stat-ranges { margin-bottom: 4px; }
+.btn-ghost.active { background: var(--accent); border-color: var(--accent); color: var(--accent-dark-text); font-weight: 700; }
 .stat-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
 .stat-item:last-child { border-bottom: none; }
 .stat-head { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }

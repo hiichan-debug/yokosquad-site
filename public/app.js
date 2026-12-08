@@ -1,7 +1,7 @@
 'use strict';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const state = { me: null, tracks: [], playlists: [], playingId: null, queue: [], queueIdx: -1 };
+const state = { me: null, tracks: [], playlists: [], playingId: null, queue: [], queueIdx: -1, statRange: '14' };
 const audio = new Audio();
 let videoEl = null;
 
@@ -463,19 +463,39 @@ $('#reportPayBtn').addEventListener('click', async () => {
 });
 
 /* ---------------- admin ---------------- */
-async function loadAdmin() {
-  const [pay, mem, inv, stats] = await Promise.all([api('/api/admin/payments'), api('/api/admin/members'), api('/api/admin/invites'), api('/api/admin/stats')]);
+function renderStats(stats) {
+  const month = stats.granularity === 'month';
+  const fmtLong = (k) => month ? `${k.slice(0, 4)}年${Number(k.slice(5))}月` : `${Number(k.slice(5, 7))}/${Number(k.slice(8))}`;
+  const fmtShort = (k) => month ? `${k.slice(2, 4)}/${Number(k.slice(5))}` : `${Number(k.slice(5, 7))}/${Number(k.slice(8))}`;
   $('#adminStats').innerHTML = stats.stats.map((s) => {
     const max = Math.max(1, ...s.days);
-    const bars = s.days.map((c, i) => `<div class="stat-bar" style="height:${Math.max(8, Math.round(c / max * 100))}%" title="${stats.days[i]}: ${c}回"></div>`).join('');
-    const labels = s.days.map((d, i) => `<span>${Number(d.slice(8)) === 1 || i % 7 === 0 || i === 13 ? `${Number(d.slice(5, 7))}/${Number(d.slice(8))}` : ''}</span>`).join('');
+    const bars = s.days.map((c, i) => `<div class="stat-bar" style="height:${Math.max(8, Math.round(c / max * 100))}%" title="${fmtLong(stats.days[i])}: ${c}回"></div>`).join('');
+    const labels = stats.days.map((k, i) => {
+      const show = month
+        ? (stats.days.length <= 24 || i % 3 === 0 || i === stats.days.length - 1)
+        : (Number(k.slice(8)) === 1 || i % 7 === 0 || i === stats.days.length - 1);
+      return `<span>${show ? fmtShort(k) : ''}</span>`;
+    }).join('');
     return `<div class="stat-item">
       <div class="stat-head"><span>${s.mediaType === 'video' ? '🎬 ' : '♪ '}${escapeHtml(s.title)}</span><span class="stat-total">${s.total}回</span></div>
       <div class="stat-bars">${bars}</div>
       <div class="stat-labels">${labels}</div>
-      <div class="stat-days">${s.days.map((c, i) => `${Number(stats.days[i].slice(5, 7))}/${Number(stats.days[i].slice(8))}: ${c}回`).join(' ・ ')}</div>
+      <div class="stat-days">${s.days.map((c, i) => `${fmtLong(stats.days[i])}: ${c}回`).join(' ・ ')}</div>
     </div>`;
   }).join('') || '<p class="note">曲・動画がありません</p>';
+  $$('[data-stat-range]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.statRange === state.statRange);
+    b.onclick = async () => {
+      state.statRange = b.dataset.statRange;
+      try { renderStats(await api('/api/admin/stats?range=' + state.statRange)); }
+      catch (err) { msg(err.message); }
+    };
+  });
+}
+
+async function loadAdmin() {
+  const [pay, mem, inv, stats] = await Promise.all([api('/api/admin/payments'), api('/api/admin/members'), api('/api/admin/invites'), api('/api/admin/stats?range=' + state.statRange)]);
+  renderStats(stats);
   $('#adminPayments').innerHTML = pay.payments.map((p) => `
     <div class="list-row"><span>${escapeHtml(p.user_name)} / ${escapeHtml(p.label)} ¥${p.amount} — ${p.status === 'paid' ? '確認済み' : p.status === 'reported' ? '申告あり' : '確認待ち'}</span>
     ${p.status !== 'paid' ? `<button class="btn-primary small" data-confirm="${p.id}">入金確認（1か月有効化）</button>` : ''}</div>`).join('') || '<p class="note">申告なし</p>';

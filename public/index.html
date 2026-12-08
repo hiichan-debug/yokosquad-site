@@ -151,7 +151,14 @@
     </section>
 
     <section id="view-admin" class="view hidden">
-      <div class="panel"><h3 class="anton">再生回数（直近14日）</h3><div id="adminStats"></div></div>
+      <div class="panel"><h3 class="anton">再生回数</h3>
+        <div class="row stat-ranges">
+          <button class="btn-ghost" data-stat-range="14">14日</button>
+          <button class="btn-ghost" data-stat-range="30">30日</button>
+          <button class="btn-ghost" data-stat-range="90">90日</button>
+          <button class="btn-ghost" data-stat-range="all">全期間（月別）</button>
+        </div>
+        <div id="adminStats"></div></div>
       <div class="panel"><h3 class="anton">入金申告</h3><div id="adminPayments"></div></div>
       <div class="panel"><h3 class="anton">会員</h3><div id="adminMembers"></div></div>
       <div class="panel"><h3 class="anton">招待コード</h3>
