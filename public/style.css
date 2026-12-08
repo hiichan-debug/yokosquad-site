@@ -96,13 +96,13 @@ label input { margin-top: 5px; }
 label.check { color: var(--text); display: flex; gap: 8px; align-items: center; }
 label.check input { margin: 0; }
 
-.public-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 12px; }
-@media (min-width: 640px) { .public-grid { grid-template-columns: 1fr 1fr; } }
+.public-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.public-grid > .card { min-width: 0; }
 .stack { display: flex; flex-direction: column; gap: 12px; }
 
 .card { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--radius); padding: 10px; }
 .card.playing { border: 2px solid var(--accent); }
-.card .cover { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; filter: contrast(1.25); border-radius: var(--radius); background: var(--surface2); }
+.card .cover { display: block; width: 100%; max-width: 100%; aspect-ratio: 1 / 1; object-fit: cover; filter: contrast(1.25); border-radius: var(--radius); background: var(--surface2); }
 .cover-placeholder { width: 100%; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; font-size: 72px; color: var(--muted); background: repeating-linear-gradient(45deg, var(--surface2) 0 8px, var(--surface) 8px 16px); border-radius: var(--radius); }
 .video-frame { width: 100%; aspect-ratio: 16 / 9; background: #000; }
 .video-frame video { width: 100%; height: 100%; display: block; }
