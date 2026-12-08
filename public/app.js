@@ -259,7 +259,7 @@ function stopPlayback() {
   $('#playerBar').classList.add('hidden');
   if (state.me) renderAppTracks();
 }
-function playTrack(track, queue) {
+async function playTrack(track, queue) {
   if (!state.me || !state.me.active) { msg('フル再生は会員限定です（月額500円）'); return; }
   if (state.playingId === track.id) { // toggle pause
     if (track.mediaType === 'video' && videoEl) { videoEl.paused ? videoEl.play() : videoEl.pause(); }
@@ -271,12 +271,16 @@ function playTrack(track, queue) {
   state.playingId = track.id;
   state.queue = queue && queue.length ? queue : [track];
   state.queueIdx = state.queue.findIndex((t) => t.id === track.id);
-  const src = `/media/${track.id}`;
+  let src = `/media/${track.id}`;
+  try { const r = await api(`/api/tracks/${track.id}/source`); if (r && r.url) src = r.url; } catch {}
+  if (state.playingId !== track.id) return; // 取得中に別の曲へ切り替わった
   if (track.mediaType === 'video') {
     let card = document.querySelector(`[data-id="${track.id}"] [data-media-slot]`);
     if (card && card.getClientRects().length === 0) card = null; // 非表示の画面にある場合はドックで再生
     videoEl = document.createElement('video');
     videoEl.src = src; videoEl.controls = true; videoEl.playsInline = true;
+    videoEl.setAttribute('controlslist', 'nodownload');
+    videoEl.disablePictureInPicture = true;
     videoEl.poster = track.hasCover ? `/covers/${track.id}` : '';
     if (card) { card.innerHTML = ''; const wrap = document.createElement('div'); wrap.className = 'video-frame'; wrap.appendChild(videoEl); card.appendChild(wrap); }
     else { const dock = $('#videoDock'); dock.innerHTML = ''; dock.appendChild(videoEl); dock.classList.remove('hidden'); }
@@ -290,6 +294,7 @@ function playTrack(track, queue) {
   $('#playerTitle').textContent = track.title;
   $('#playerBar').classList.remove('hidden');
   syncPlayUI();
+  updateMediaSession(track);
 }
 function stopPlaybackSoft() {
   audio.pause(); audio.removeAttribute('src');
@@ -301,6 +306,34 @@ function playNext() {
     playTrack(state.queue[state.queueIdx + 1], state.queue);
   } else stopPlayback();
 }
+function playPrev() {
+  if (state.queueIdx > 0) playTrack(state.queue[state.queueIdx - 1], state.queue);
+}
+
+/* ------- Media Session: ロック画面・バックグラウンド再生用 ------- */
+function updateMediaSession(track) {
+  if (!('mediaSession' in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: track.title,
+      artist: 'YOKOSQUAD',
+      album: 'YOKOSQUAD MEMBERS ONLY',
+      artwork: track.hasCover ? [{ src: '/covers/' + track.id, sizes: '512x512' }] : [],
+    });
+  } catch {}
+}
+(function setupMediaSession() {
+  if (!('mediaSession' in navigator)) return;
+  const playCur = () => { if (videoEl) videoEl.play().catch(() => {}); else audio.play().catch(() => {}); };
+  const pauseCur = () => { if (videoEl) videoEl.pause(); else audio.pause(); };
+  try {
+    navigator.mediaSession.setActionHandler('play', playCur);
+    navigator.mediaSession.setActionHandler('pause', pauseCur);
+    navigator.mediaSession.setActionHandler('previoustrack', playPrev);
+    navigator.mediaSession.setActionHandler('nexttrack', playNext);
+    navigator.mediaSession.setActionHandler('stop', stopPlayback);
+  } catch {}
+})();
 function syncPlayUI() {
   $$('.play-bar').forEach((b) => {
     const id = Number(b.dataset.id);
@@ -310,6 +343,9 @@ function syncPlayUI() {
     b.textContent = isThis && !paused ? '❚❚ 一時停止' : '▶ 再生';
   });
   $('#playerToggle').textContent = (audio.paused && (!videoEl || videoEl.paused)) ? '▶' : '❚❚';
+  if ('mediaSession' in navigator) {
+    try { navigator.mediaSession.playbackState = !state.playingId ? 'none' : ((audio.paused && (!videoEl || videoEl.paused)) ? 'paused' : 'playing'); } catch {}
+  }
 }
 audio.addEventListener('play', syncPlayUI);
 audio.addEventListener('pause', syncPlayUI);
