@@ -377,10 +377,13 @@ $('#playlistForm').addEventListener('submit', async (e) => {
   catch (err) { msg(err.message); }
 });
 async function togglePicker(btn) {
-  const card = btn.closest('[data-id]');
-  const box = $('[data-playlist-picker]', card);
+  const card = btn.closest('article[data-id]');
+  const box = card && $('[data-playlist-picker]', card);
+  if (!box) return;
   if (!box.classList.contains('hidden')) { box.classList.add('hidden'); return; }
-  const { playlists } = await api('/api/playlists');
+  let playlists;
+  try { ({ playlists } = await api('/api/playlists')); }
+  catch (err) { msg(err.message); return; }
   state.playlists = playlists;
   box.innerHTML = `<div class="small-row">${playlists.map((pl) => `<button class="btn-ghost" data-add-to="${pl.id}">${escapeHtml(pl.name)}に追加</button>`).join('')}<button class="btn-ghost" data-add-new>＋新規リスト</button></div>
   <div class="hidden small-row" data-new-box>
