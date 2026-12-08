@@ -574,23 +574,47 @@ async function handleApi(req, res, url) {
       const jstKey = (ts) => new Date(ts + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
       const todayKey = jstKey(Date.now());
       const todayStartUtc = Date.parse(todayKey + 'T00:00:00Z') - 9 * 60 * 60 * 1000;
-      const dayKeys = [];
-      for (let i = 13; i >= 0; i--) dayKeys.push(jstKey(todayStartUtc - i * DAY));
+      const range = url.searchParams.get('range') || '14';
       const tracks = db.prepare('SELECT id, title, media_type FROM tracks ORDER BY created_at DESC').all();
       const totals = db.prepare('SELECT track_id, COUNT(*) AS c FROM plays GROUP BY track_id').all();
       const totalMap = new Map(totals.map((r) => [r.track_id, r.c]));
-      const recent = db.prepare('SELECT track_id, played_at FROM plays WHERE played_at >= ?').all(todayStartUtc - 13 * DAY);
+      let keys; let granularity; let rows; let bucket;
+      if (range === 'all') {
+        granularity = 'month';
+        const first = db.prepare('SELECT MIN(played_at) AS m FROM plays').get();
+        const startKey = first && first.m ? jstKey(first.m).slice(0, 7) : todayKey.slice(0, 7);
+        keys = [];
+        let [y, m] = startKey.split('-').map(Number);
+        const [ey, em] = todayKey.slice(0, 7).split('-').map(Number);
+        while (y < ey || (y === ey && m <= em)) {
+          keys.push(y + '-' + String(m).padStart(2, '0'));
+          m++; if (m > 12) { m = 1; y++; }
+        }
+        if (keys.length > 60) keys = keys.slice(keys.length - 60);
+        rows = db.prepare('SELECT track_id, played_at FROM plays').all();
+        bucket = (ts) => jstKey(ts).slice(0, 7);
+      } else {
+        granularity = 'day';
+        const n = [14, 30, 90].includes(Number(range)) ? Number(range) : 14;
+        keys = [];
+        for (let i = n - 1; i >= 0; i--) keys.push(jstKey(todayStartUtc - i * DAY));
+        rows = db.prepare('SELECT track_id, played_at FROM plays WHERE played_at >= ?').all(todayStartUtc - (n - 1) * DAY);
+        bucket = (ts) => jstKey(ts);
+      }
+      const keySet = new Set(keys);
       const dayMap = new Map();
-      for (const r of recent) {
-        const k = r.track_id + '|' + jstKey(r.played_at);
+      for (const r of rows) {
+        const b = bucket(r.played_at);
+        if (!keySet.has(b)) continue;
+        const k = r.track_id + '|' + b;
         dayMap.set(k, (dayMap.get(k) || 0) + 1);
       }
       const stats = tracks.map((t) => ({
         trackId: t.id, title: t.title, mediaType: t.media_type,
         total: totalMap.get(t.id) || 0,
-        days: dayKeys.map((d) => dayMap.get(t.id + '|' + d) || 0),
+        days: keys.map((d) => dayMap.get(t.id + '|' + d) || 0),
       }));
-      return sendJSON(res, 200, { days: dayKeys, stats });
+      return sendJSON(res, 200, { days: keys, granularity, range, stats });
     }
     if (p === '/api/admin/members' && req.method === 'GET') {
       const rows = db.prepare("SELECT id, name, email, role, status, paid_until, created_at FROM users ORDER BY created_at ASC").all();
