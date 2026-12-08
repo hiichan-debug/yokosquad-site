@@ -729,7 +729,16 @@ const server = http.createServer(async (req, res) => {
     if (!filePath.startsWith(PUBLIC_DIR) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
       res.writeHead(404); return res.end('not found');
     }
-    res.writeHead(200, { 'Content-Type': STATIC_MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream' });
+    const stat = fs.statSync(filePath);
+    const etag = '"' + stat.size + '-' + Math.floor(stat.mtimeMs) + '"';
+    if (req.headers['if-none-match'] === etag) {
+      res.writeHead(304, { ETag: etag, 'Cache-Control': 'no-cache' });
+      return res.end();
+    }
+    res.writeHead(200, {
+      'Content-Type': STATIC_MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream',
+      ETag: etag, 'Cache-Control': 'no-cache',
+    });
     fs.createReadStream(filePath).pipe(res);
   } catch (e) {
     console.error(e);
