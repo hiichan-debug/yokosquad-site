@@ -112,16 +112,6 @@
 
     <section id="view-tracks" class="view">
       <div id="heroTrack"></div>
-      <form id="uploadForm" class="panel owner-only hidden" enctype="multipart/form-data">
-        <h3 class="anton">UPLOAD — YOKOSQUADのみ</h3>
-        <label>タイトル<input name="title" required></label>
-        <label>ジャンル<input name="genre"></label>
-        <label>紹介文<input name="note"></label>
-        <label>音声 / 動画ファイル<input type="file" name="media" required accept="audio/*,video/*,.m4a"></label>
-        <label>ジャケ写（任意・10MBまで / 動く画像OK）<input type="file" name="cover" accept="image/*"></label>
-        <label class="check"><input type="checkbox" name="published" checked> 公開する</label>
-        <button type="submit" class="btn-primary">投稿する</button>
-      </form>
       <div class="section-head">
         <h2>曲・動画</h2>
         <input id="appSearch" type="search" placeholder="曲を検索">
@@ -173,6 +163,16 @@
         <button id="createInviteBtn" class="btn-primary small">招待コードを発行</button>
         <div id="adminInvites"></div>
       </div>
+      <form id="uploadForm" class="panel owner-only hidden" enctype="multipart/form-data">
+        <h3 class="anton">UPLOAD — YOKOSQUADのみ</h3>
+        <label>タイトル<input name="title" required></label>
+        <label>ジャンル<input name="genre"></label>
+        <label>紹介文<input name="note"></label>
+        <label>音声 / 動画ファイル<input type="file" name="media" required accept="audio/*,video/*,.m4a"></label>
+        <label>ジャケ写（任意・10MBまで / 動く画像OK）<input type="file" name="cover" accept="image/*"></label>
+        <label class="check"><input type="checkbox" name="published" checked> 公開する</label>
+        <button type="submit" class="btn-primary">投稿する</button>
+      </form>
     </section>
   </div>
 
