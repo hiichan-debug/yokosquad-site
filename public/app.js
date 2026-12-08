@@ -196,6 +196,7 @@ function heroHTML(t) {
       <span class="badge badge-genre">NEW DROP — VIDEO</span>
       <div class="newdrop-title">${escapeHtml(t.title)} 🎬</div>
       <div class="meta-row">${escapeHtml(t.author)} / ${fmtDate(t.createdAt)}</div>
+      ${coverHTML(t)}
       <div data-media-slot></div>
       ${playBarHTML(t)}
       ${commentBigBtnHTML(t)}
@@ -224,7 +225,7 @@ function trackCardHTML(t) {
     <div class="meta-row">${badgesHTML(t)}</div>
     <div class="meta-row">${escapeHtml(t.author)} / ${fmtDate(t.createdAt)}</div>
     ${t.note ? `<p class="note-text">${escapeHtml(t.note)}</p>` : ''}
-    ${t.mediaType === 'video' ? '<div data-media-slot></div>' : coverHTML(t)}
+    ${coverHTML(t)}${t.mediaType === 'video' ? '<div data-media-slot></div>' : ''}
     ${playBarHTML(t)}
     ${t.hasCover ? commentBigBtnHTML(t) : ''}
     <div class="comments hidden" data-comments></div>
