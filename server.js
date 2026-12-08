@@ -104,6 +104,15 @@ db.exec(`
   );
 `);
 
+/* ---------------- media URL signing ---------------- */
+const SECRET_PATH = path.join(DATA_DIR, 'media-secret.key');
+let MEDIA_SECRET;
+try { MEDIA_SECRET = fs.readFileSync(SECRET_PATH, 'utf8').trim(); }
+catch { MEDIA_SECRET = crypto.randomBytes(32).toString('hex'); try { fs.writeFileSync(SECRET_PATH, MEDIA_SECRET); } catch {} }
+function signMedia(userId, trackId, exp) {
+  return crypto.createHmac('sha256', MEDIA_SECRET).update(userId + '.' + trackId + '.' + exp).digest('base64url').slice(0, 32);
+}
+
 /* ---------------- auth helpers ---------------- */
 function hashPassword(password, salt) {
   return crypto.scryptSync(password, salt, 64).toString('hex');
@@ -443,10 +452,30 @@ async function handleApi(req, res, url) {
     return sendJSON(res, 200, { ok: true });
   }
 
+  /* --- signed media URL: 本人専用・2時間で失効（URLの共有・直リンク防止） --- */
+  const sm = /^\/api\/tracks\/(\d+)\/source$/.exec(p);
+  if (sm && req.method === 'GET') {
+    if (!isActiveMember(user)) return sendJSON(res, 403, { error: 'フル再生は会員限定です' });
+    const track = db.prepare('SELECT id FROM tracks WHERE id = ?').get(Number(sm[1]));
+    if (!track) return sendJSON(res, 404, { error: 'not found' });
+    const exp = Date.now() + 2 * 60 * 60 * 1000;
+    return sendJSON(res, 200, { url: '/media/' + track.id + '?u=' + user.id + '&e=' + exp + '&s=' + signMedia(user.id, track.id, exp) });
+  }
+
   /* --- media: 有効会員のみ / Range対応 --- */
   const mm = /^\/media\/(\d+)$/.exec(p);
   if (mm && req.method === 'GET') {
-    if (!isActiveMember(user)) return sendJSON(res, 403, { error: 'フル再生は会員限定です' });
+    let allowed = isActiveMember(user);
+    if (!allowed) {
+      const u = Number(url.searchParams.get('u'));
+      const e = Number(url.searchParams.get('e'));
+      const s = url.searchParams.get('s') || '';
+      if (u && e && e > Date.now() && s === signMedia(u, Number(mm[1]), e)) {
+        const tokenUser = db.prepare('SELECT * FROM users WHERE id = ?').get(u);
+        allowed = isActiveMember(tokenUser);
+      }
+    }
+    if (!allowed) return sendJSON(res, 403, { error: 'フル再生は会員限定です' });
     const track = db.prepare('SELECT * FROM tracks WHERE id = ?').get(Number(mm[1]));
     if (!track) return sendJSON(res, 404, { error: 'not found' });
     return serveFileWithRange(req, res, path.join(UPLOAD_DIR, track.file_name), track.mime);
