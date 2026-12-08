@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: yokosquad-members-only
+    env: node
+    plan: free
+    buildCommand: ""
+    startCommand: node server.js
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.1
+      - key: DATA_DIR
+        value: /var/data
+    disk:
+      name: yokosquad-data
+      mountPath: /var/data
+      sizeGB: 1

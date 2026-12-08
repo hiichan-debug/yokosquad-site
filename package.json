@@ -1,0 +1,1 @@
+{"description":"YOKOSQUAD 会員限定 音楽公開サイト（セルフホスト版）","engines":{"node":">=22.5"},"name":"yokosquad-members-only","private":true,"scripts":{"start":"node server.js"},"type":"commonjs","version":"1.0.0"}
