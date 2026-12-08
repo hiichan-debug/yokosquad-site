@@ -383,6 +383,20 @@ async function handleApi(req, res, url) {
       },
     });
   }
+  if (p === '/api/me/password' && req.method === 'POST') {
+    if (!user) return sendJSON(res, 401, { error: 'ログインが必要です' });
+    const { currentPassword, newPassword } = await readJSON(req);
+    if (!verifyPassword(user, currentPassword || '')) return sendJSON(res, 400, { error: '今のパスワードが違います' });
+    if (!newPassword || String(newPassword).length < 8) return sendJSON(res, 400, { error: '新しいパスワードは8文字以上にしてください' });
+    const salt = crypto.randomBytes(16).toString('hex');
+    db.prepare('UPDATE users SET pass_hash = ?, salt = ? WHERE id = ?')
+      .run(hashPassword(String(newPassword), salt), salt, user.id);
+    // Keep the current session; sign out every other session for this user.
+    const m = /(?:^|;\\s*)session=([a-f0-9]+)/.exec(req.headers.cookie || '');
+    if (m) db.prepare('DELETE FROM sessions WHERE user_id = ? AND token != ?').run(user.id, m[1]);
+    else db.prepare('DELETE FROM sessions WHERE user_id = ?').run(user.id);
+    return sendJSON(res, 200, { ok: true });
+  }
 
   /* --- tracks: public list --- */
   if (p === '/api/tracks' && req.method === 'GET') {
